@@ -115,6 +115,7 @@ details.fkwhy td{padding:2px 6px;border-bottom:1px solid var(--gd)}
   <div class="tab" data-t="fake" style="border-color:var(--hot);color:var(--hot)">🎭 สูตรปลอม</div>
   <div class="tab" data-t="arena" style="border-color:var(--cool);color:var(--cool)">🔭 สนามทดสอบสูตร</div>
   <div class="tab" data-t="hotpick" style="border-color:var(--hot);color:var(--hot)">🔥 แนะนำรายวัน</div>
+  <div class="tab" data-t="bestset" style="border-color:var(--cool);color:var(--cool)">🏆 ชุดเด่นรายหวย</div>
   <div class="tab" data-t="today">📋 หวยวันนี้</div>
   <div class="tab" data-t="t2" style="border-color:var(--ac2);color:var(--ac2)">🔢 สถิติ 2 ตัว</div>
   <div class="tab" data-t="add" style="border-color:var(--cool);color:var(--cool)">➕ เพิ่มผลงวดใหม่</div>
@@ -131,6 +132,7 @@ details.fkwhy td{padding:2px 6px;border-bottom:1px solid var(--gd)}
 <div class="bar"><label>📅 ดูผลของวันที่:&nbsp;</label><input type="date" id="ovdate"><button class="btn alt" id="ovdatenow">ล่าสุด</button><span class="muted">เลือกวัน = โชว์เฉพาะหวยที่ออกผล "ตรงวันนั้น" · ตัวที่ไม่ได้ออกจะขึ้นว่า 🔒 ปิด</span></div>
 <div class="muted" style="margin-bottom:8px">การ์ดโชว์ 3 ตัวบนของแต่ละหวย · กดเข้าไปดูผลล่าสุด + กางเลข 2 ตัว → 56 (กฎหวยหุ้นเดิม) + ±1 + สถิติ + ประวัติ</div>
 <div id="ovcards"></div></div>
+<div id="ovbestsum"></div>
 <div id="ovhitsum"></div>
 <div id="ovrecosum"></div>
 <div class="card"><h3 id="ovdHead">รายละเอียด</h3><div id="ovdetail"></div></div></div>
@@ -505,6 +507,18 @@ details.fkwhy td{padding:2px 6px;border-bottom:1px solid var(--gd)}
 <div class="warn">⚠️ ยิ่งรอนาน ยิ่งน่าเชื่อ · สูตรที่ได้เปรียบจริงขนาด +30% ยังต้องใช้ราว 1.5 ปี (19 ประตู) ถึง 6 ปี (รูด 10 ตัว) กว่าจะผ่าน — นี่คือราคาของการไม่หลอกตัวเอง
 · ROI ในตารางช่วงแรกแกว่งมาก (±50%) อย่าเพิ่งตามเงิน · จ่ายคิด 98 / 980 (เจ้าที่จ่ายน้อยกว่านี้ ROI แย่ลงอีก)</div>
 </div></div>
+
+<div id="bestset" class="pane hide">
+<div class="card"><h3>🏆 ชุดเด่นรายหวย — หวยไหนเข้าชุดไหนบ่อยสุด ซื้อชุดนั้น (กาง 168)</h3>
+<div class="muted" style="line-height:1.7">
+① ต่อหวย นับ <b>60 วันล่าสุด</b> ว่าชุดแนะนำ 🔥 ชุด1 บ่อย+ค้าง / 🎯 ชุด2 ตรงรอบ / 🎲 ชุด3 ไม่ซ้ำ เข้ากี่งวด<br>
+② เลือก<b>ชุดที่เข้ามากสุด</b> (เสมอ → ใบที่ถูกรวมมากกว่า) · งวดถัดไปซื้อชุดนั้น กาง 3 คู่ × 56 = <b>168 ใบ</b> (นับใบซ้ำ) จ่าย 900/ใบ<br>
+③ เลขในชุดคำนวณใหม่ทุกงวดจากแผงเลขแนะนำ (80 งวดล่าสุด) · ชุดที่เลือกก็เปลี่ยนได้เมื่อผล 60 วันเปลี่ยน</div>
+<div id="bsBt" style="margin-top:10px"></div>
+</div>
+<div class="card"><h3>🎯 ซื้อวันนี้ / งวดถัดไป</h3><div id="bsNext" class="muted">กำลังโหลด…</div></div>
+<div class="card"><h3>✅ ผลวันนี้ (หวยที่ออกแล้ว)</h3><div id="bsToday" class="muted"></div></div>
+</div>
 
 <div id="hotpick" class="pane hide">
 <div class="card"><h3>🔥 แนะนำรายวัน — เลขเด่น 10 งวด → กาง · เล่นเฉพาะหวยที่กำลังเข้า</h3>
@@ -1858,12 +1872,12 @@ function renderOverview(){
       html+='<div class="ovcard" id="'+ovCssId(n)+'" onclick="ovShow(&quot;'+n+'&quot;)">'
         +'<div class="nm">'+n+'</div><div class="dt">⏰ '+tm+' · '+(r[0]||'-')+'</div>'
         +'<div class="n3">'+(r[1]||'---')+'</div><div class="n2">ล่าง '+(r[2]||'--')+'</div>'
-        +'<div class="ho">เด่นบ่อย: '+(hot?hot.d:'-')+'</div>'+lkLine(n,OVDATE,r)+rc3Line(n,OVDATE,r)+'</div>';
+        +'<div class="ho">เด่นบ่อย: '+(hot?hot.d:'-')+'</div>'+lkLine(n,OVDATE,r)+rc3Line(n,OVDATE,r)+bsOvLine(n)+'</div>';
     }else if(pending){
       html+='<div class="ovcard wait" id="'+ovCssId(n)+'" onclick="ovShow(&quot;'+n+'&quot;)">'
         +'<div class="nm">'+n+'</div><div class="dt">⏰ '+tm+' น.</div>'
         +'<div class="n3 op">เปิด</div><div class="n2">รอผลออก</div>'
-        +'<div class="ho" style="color:var(--cool);font-weight:700">👆 กดดูเลขแนะนำ</div>'+lkLine(n,OVDATE,null)+rc3Line(n,OVDATE,null)+'</div>';
+        +'<div class="ho" style="color:var(--cool);font-weight:700">👆 กดดูเลขแนะนำ</div>'+lkLine(n,OVDATE,null)+rc3Line(n,OVDATE,null)+bsOvLine(n)+'</div>';
     }else if(isClosed){
       html+='<div class="ovcard closed" id="'+ovCssId(n)+'" onclick="ovShow(&quot;'+n+'&quot;)">'
         +'<div class="nm">'+n+'</div><div class="dt">⏰ '+tm+'</div>'
@@ -1882,6 +1896,43 @@ function renderOverview(){
   let ce=document.getElementById(ovCssId(OVCUR));if(ce)ce.classList.add('on');
   renderOvHitSum();
   renderOvRecoSum();
+  renderOvBestSum();
+}
+// ===== 🏆 ชุดเด่นรายหวย บนหน้าภาพรวม (ใช้ /api/bestset ตัวเดียวกับแท็บ) =====
+let __BSOV_LOADING=false;
+function bsOvFetch(){
+  if(BS||__BSOV_LOADING)return; __BSOV_LOADING=true;
+  fetch('/api/bestset').then(r=>r.json()).then(d=>{BS=d;__BSOV_LOADING=false;renderOverview();ovShow(OVCUR);renderOvBestSum();})
+    .catch(()=>{__BSOV_LOADING=false;});
+}
+function bsOvMk(n){return BS&&BS.markets?BS.markets.find(m=>m.mk===n&&!m.stale):null;}
+function bsOvLine(n){   // บรรทัดเล็กในการ์ดแต่ละหวย: ชุดที่ซื้อ + ผลถ้าออกแล้ว
+  if(!BS||OVDATE!==BS.today)return '';
+  let m=bsOvMk(n); if(!m)return '';
+  let st='font-size:12px;margin-top:3px;padding:2px 6px;border-radius:6px;display:inline-block;';
+  if(m.today){let t=m.today;
+    return '<div><span style="'+st+(t.w?'background:var(--cool);color:#04231a;font-weight:800':'background:rgba(255,255,255,.06);color:var(--mut)')+'" title="ชุดเด่นรายหวย (เลือกจาก 60 วัน)">🏆 '+BSIC[t.set]+t.k+' '+(t.w?'✅ +'+(t.w*900):'❌')+'</span></div>';}
+  if(!m.best||m.asof!==BS.today)return '';
+  return '<div><span style="'+st+'background:rgba(46,204,143,.15);color:var(--cool);font-weight:800" title="ชุดเด่นรายหวย: '+BSNM[m.best]+' · คู่ '+m.pairs.join(' ')+'">🏆 ซื้อ '+BSIC[m.best]+' กาง '+m.k+'</span></div>';
+}
+function renderOvBestSum(){
+  let box=document.getElementById('ovbestsum'); if(!box)return;
+  if(!BS){box.innerHTML='<div class="card"><h3>🏆 ชุดเด่นรายหวย — วันนี้ซื้ออะไร</h3><div class="muted">กำลังคำนวณ…</div></div>';bsOvFetch();return;}
+  if(BS.err){box.innerHTML='';return;}
+  let ms=BS.markets||[], wait=ms.filter(m=>!m.stale&&m.best&&m.asof===BS.today), done=ms.filter(m=>m.today);
+  let tc=0,tw=0; done.forEach(m=>{tc+=m.today.cost;tw+=m.today.w*900;});
+  let chip=m=>'<div onclick="ovShow(&quot;'+m.mk+'&quot;)" style="cursor:pointer;background:var(--gd);border-radius:10px;padding:8px 10px;min-width:150px">'
+    +'<div class="muted" style="font-size:12px">⏰ '+(m.time||'')+' · '+m.mk+'</div>'
+    +'<div style="color:var(--cool);font-weight:800">'+BSIC[m.best]+' '+BSNM[m.best]+'</div>'
+    +'<div style="font-family:monospace;font-size:20px;font-weight:800;color:var(--ac2)">กาง '+m.k+'</div>'
+    +'<div class="muted" style="font-size:12px">คู่ '+m.pairs.join(' · ')+' · 60 วันเข้า '+m.stats[m.best].hits+'/'+m.stats[m.best].buys+'</div></div>';
+  let res=done.map(m=>{let t=m.today;return '<span style="display:inline-block;margin:2px 8px 2px 0;'+(t.w?'color:var(--cool);font-weight:700':'color:var(--mut)')+'">'+(t.w?'✅':'❌')+' '+m.mk+' <span style="font-family:monospace">'+t.k+'→'+t.t3+'</span></span>';}).join('');
+  let pk=BS.bt&&BS.bt.pick;
+  box.innerHTML='<div class="card" style="border:2px solid var(--cool)"><h3>🏆 ชุดเด่นรายหวย — วันนี้ซื้ออะไร <span class="muted" style="font-weight:400">('+BS.today+' · กาง 168/หวย)</span></h3>'
+    +(wait.length?'<div class="muted" style="margin-bottom:6px">รอผล '+wait.length+' หวย · ทุน '+(wait.length*168).toLocaleString()+' บาท (ใบละ 1) · กดกล่องเพื่อดูหวยนั้น</div><div style="display:flex;flex-wrap:wrap;gap:8px">'+wait.map(chip).join('')+'</div>':'<div class="muted">วันนี้ออกครบแล้ว — ดูเลขพรุ่งนี้ในแท็บ 🏆</div>')
+    +(done.length?'<div style="margin-top:10px"><b>ออกแล้ววันนี้</b> <span class="muted">ทุน '+tc.toLocaleString()+' → คืน '+tw.toLocaleString()+' · สุทธิ </span><b style="color:'+(tw>=tc?'var(--cool)':'var(--hot)')+'">'+(tw-tc>=0?'+':'')+(tw-tc).toLocaleString()+'</b><div style="margin-top:4px">'+res+'</div></div>':'')
+    +'<div class="bar" style="margin-top:8px"><button class="btn" onclick="document.querySelector(\'.tab[data-t=&quot;bestset&quot;]\').click()">เปิดแท็บ 🏆 ดูเลขทั้งหมด</button>'
+    +(pk?'<span class="muted">เทสเดินหน้า 1 ปี ROI '+(pk.roi>=0?'+':'')+pk.roi+'% (ซื้อทั้ง 3 ชุด '+BS.bt.all3.roi+'%) · การเลือกชุดไม่ได้ทำให้เข้าบ่อยขึ้น</span>':'')+'</div></div>';
 }
 // ===== 📊 วันนี้เข้าชุด — นับต่อชนิดสูตร ตามวันที่ภาพรวม (อัปเดตทุกครั้งที่มีผลใหม่) =====
 let __OVHITS={};
@@ -2262,6 +2313,50 @@ async function hpLoad(){
   else hpRender();
 }
 (function(){let t=document.querySelector('.tab[data-t="hotpick"]');if(t)t.addEventListener("click",hpLoad);})();
+
+// ---------- 🏆 ชุดเด่นรายหวย (bestset.py) ----------
+let BS=null;
+const BSIC={freq:"🔥",round:"🎯",uniq:"🎲"},BSNM={freq:"ชุด1 บ่อย+ค้าง",round:"ชุด2 ตรงรอบ",uniq:"ชุด3 ไม่ซ้ำ"};
+function bsTickets(i){
+  let x=BS.markets[i],el=document.getElementById("bsT_"+i); if(!el)return;
+  if(el.innerHTML){el.innerHTML="";return;}
+  let cnt={};x.pairs.forEach(p=>hpGen56(p[0],p[1]).forEach(n=>cnt[n]=(cnt[n]||0)+1));
+  let chip=(n,c)=>`<span style="display:inline-block;min-width:36px;text-align:center;margin:2px;padding:3px 4px;border-radius:6px;font-family:monospace;font-weight:700;background:${c>1?"var(--hot)":"var(--gd)"};color:${c>1?"#0f1220":"var(--tx)"}">${n}${c>1?"×"+c:""}</span>`;
+  el.innerHTML=x.pairs.map(p=>`<div class="muted" style="margin:6px 0 2px">คู่ ${p} · 56 ใบ</div><div>${hpGen56(p[0],p[1]).map(n=>chip(n,cnt[n])).join("")}</div>`).join("")
+   +`<div class="muted" style="margin-top:6px">รวม ${x.pairs.length*56} ใบ (เลขไม่ซ้ำ ${Object.keys(cnt).length}) · สีแดง = ถือ 2 ใบ ออกแล้วได้ 2 เด้ง</div>`;
+}
+function bsRender(){
+  if(!BS)return;
+  let bt=BS.bt||{},card=(k,t)=>bt[k]?`<div class="card" style="margin:0"><div class="muted">${t}</div><div style="font-size:24px;color:${bt[k].roi>=0?"var(--cool)":"var(--hot)"}">${bt[k].roi>=0?"+":""}${bt[k].roi}%</div><div class="muted">เข้า ${bt[k].pct}% · ${bt[k].n.toLocaleString()} ครั้ง · ทุน ${bt[k].cost.toLocaleString()} → คืน ${bt[k].ret.toLocaleString()}</div></div>`:"";
+  document.getElementById("bsBt").innerHTML=`<div class="muted" style="margin-bottom:6px">เทสเดินหน้า ${BS.bt_days} วันล่าสุด (ทุกวันเลือกชุดจาก 60 วันก่อนหน้าเท่านั้น ไม่แอบดูอนาคต)</div>
+   <div class="grid">${card("pick","🏆 ซื้อตามชุดเด่นรายหวย")}${card("all3","เทียบ: ซื้อทั้ง 3 ชุดทุกหวย")}</div>
+   <div class="warn" style="margin-top:10px">⚠️ ชุดที่ "เข้าเยอะช่วงนี้" ไม่ได้เข้าเยอะกว่าในงวดถัดไป · ระยะยาวทุกชุดติดลบราวค่าต๋ง (−10%) · ROI 60 วันในตารางเป็นการเลือกย้อนหลัง จึงดูดีเกินจริง · ใช้เงินที่เสียได้เท่านั้น</div>`;
+  let ms=BS.markets||[],nb=0,cost=0;
+  let ord=ms.slice().sort((p,q)=>((p.asof>BS.today)-(q.asof>BS.today))||(!!p.stale-!!q.stale));
+  let tr=ord.map(x=>{let i=ms.indexOf(x);
+    if(x.stale)return `<tr style="opacity:.5"><td>${x.time||""}</td><td>${x.mk}</td><td colspan="5" class="muted">ไม่มีข้อมูลล่าสุด (ผลสุดท้าย ${x.last}) · ข้าม</td></tr>`;
+    if(!x.best)return "";
+    nb++;cost+=x.pairs.length*56;
+    let st=x.stats,cells=["freq","round","uniq"].map(k=>{let a=st[k],on=k===x.best;
+      return `<td style="${on?"background:rgba(46,204,143,.15);font-weight:800":""}">${BSIC[k]} ${x.sets[k]||"-"}<div class="muted" style="font-size:12px">เข้า ${a.hits}/${a.buys} · ${a.roi>=0?"+":""}${a.roi}%</div></td>`;}).join("");
+    let done=x.asof>BS.today;
+    return `<tr><td style="white-space:nowrap">${x.time||""}${done?'<div class="muted" style="font-size:11px">พรุ่งนี้</div>':""}</td><td><b>${x.mk}</b>${x.tie.length?'<div class="muted" style="font-size:11px">เสมอกับ '+x.tie.map(k=>BSIC[k]).join("")+'</div>':""}</td>${cells}
+     <td><div style="color:var(--cool);font-weight:800">${BSIC[x.best]} ${BSNM[x.best]}</div><b style="font-size:20px;font-family:monospace;color:var(--ac2)">กาง ${x.k}</b><div class="muted">คู่ ${x.pairs.join(" · ")}</div></td>
+     <td><button class="btn" onclick="bsTickets(${i})">ดูเลข</button></td></tr><tr><td colspan="7" id="bsT_${i}"></td></tr>`;}).join("");
+  document.getElementById("bsNext").innerHTML=`<div class="muted" style="margin-bottom:6px">${nb} หวย · หวยละ 168 ใบ · ทุนรวม ${cost.toLocaleString()} บาท (ใบละ 1) · ช่องเขียว = ชุดที่แนะนำ · ตัวเลขใต้ชุด = เข้า/งวด และ ROI ใน 60 วัน · ข้อมูลล่าสุด ${BS.latest}</div>
+   <div style="overflow-x:auto"><table><tr><th>เวลา</th><th>หวย</th><th>🔥 ชุด1</th><th>🎯 ชุด2</th><th>🎲 ชุด3</th><th>ซื้อ</th><th></th></tr>${tr}</table></div>`;
+  let td=ms.filter(x=>x.today),tc=0,tw=0;
+  let rows=td.map(x=>{let t=x.today;tc+=t.cost;tw+=t.w*900;
+    return `<tr><td>${x.mk}</td><td>${BSIC[t.set]} กาง <b style="font-family:monospace">${t.k}</b></td><td><b style="font-family:monospace;font-size:16px">${t.t3}</b></td><td style="color:${t.w?"var(--cool)":"var(--mut)"};font-weight:700">${t.w?"✅ ถูก "+t.w+" ใบ (+"+(t.w*900).toLocaleString()+")":"❌"}</td></tr>`;}).join("");
+  document.getElementById("bsToday").innerHTML=td.length?`<div class="muted" style="margin-bottom:6px">${BS.today} · ทุน ${tc.toLocaleString()} → คืน ${tw.toLocaleString()} · สุทธิ <b style="color:${tw>=tc?"var(--cool)":"var(--hot)"}">${tw-tc>=0?"+":""}${(tw-tc).toLocaleString()}</b></div><div style="overflow-x:auto"><table><tr><th>หวย</th><th>ซื้อ</th><th>ออก</th><th>ผล</th></tr>${rows}</table></div>`:"ยังไม่มีหวยที่ออกวันนี้ (หรือยังไม่ได้อัปเดตผล)";
+}
+async function bsLoad(){
+  document.getElementById("bsNext").innerHTML="กำลังคำนวณ… (ครั้งแรกหลังอัปเดตผลอาจใช้ ~10–80 วินาที)";
+  try{BS=await (await fetch('/api/bestset')).json();}catch(e){BS={markets:[],bt:{},err:String(e)};}
+  if(BS.err)document.getElementById("bsNext").innerHTML='<span style="color:var(--hot)">ผิดพลาด: '+BS.err+'</span>';
+  else bsRender();
+}
+(function(){let t=document.querySelector('.tab[data-t="bestset"]');if(t)t.addEventListener("click",bsLoad);})();
 // ---------- 🍀 สูตร 2: เลขนำโชค 3 ตัวประจำวัน (lucky3.py) ----------
 let L3=null;
 function l3Tickets(i){
